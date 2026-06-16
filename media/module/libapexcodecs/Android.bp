@@ -116,25 +116,6 @@ cc_library {
         default: [],
     }),
 
-    arch: {
-        arm64: {
-            lfi_supported: true,
-            static_libs: select(release_flag("RELEASE_APEX_CODECS"), {
-                true: [
-                    "liblfi",
-                    "libopus_lfi",
-                ],
-                default: [],
-            }),
-            srcs: select(release_flag("RELEASE_APEX_CODECS"), {
-                true: [
-                    "C2ApexOpusDec.cpp",
-                ],
-                default: [],
-            }),
-        },
-    },
-
     min_sdk_version: "apex_inherit",
     version_script: "libcom.android.media.swcodec.apexcodecs.map.txt",
     stubs: {

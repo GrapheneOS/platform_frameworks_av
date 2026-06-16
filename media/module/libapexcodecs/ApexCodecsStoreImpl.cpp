@@ -35,10 +35,6 @@
 #include "C2ApexFlacDec.h"
 #include "C2ApexMp3Dec.h"
 
-#ifdef __aarch64__
-#include "C2ApexOpusDec.h"
-#endif
-
 #endif
 
 namespace android::apexcodecs {
@@ -111,16 +107,6 @@ private:
     static std::map<std::string, ComponentDesc> BuildCodecs() {
         std::map<std::string, ComponentDesc> codecs;
         if (GetApiLevel() >= 37) {
-#ifdef __aarch64__
-            if (android::media::swcodec::flags::opus_inproc_software_decoder()) {
-                static bool sIs64bitOnly = []() {
-                    return ::android::base::GetProperty("ro.product.cpu.abilist32", "").empty();
-                }();
-                if (sIs64bitOnly) {
-                    AddCodec<C2ApexOpusDec>(&codecs);
-                }
-            }
-#endif
             AddCodec<C2ApexAacDec>(&codecs);
             if (android::media::swcodec::flags::flac_inproc_software_decoder()) {
                 AddCodec<C2ApexFlacDec>(&codecs);
