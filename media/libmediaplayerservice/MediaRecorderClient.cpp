@@ -173,6 +173,9 @@ status_t MediaRecorderClient::isPrivacySensitive(bool *privacySensitive) const
 status_t MediaRecorderClient::setOutputFormat(int of)
 {
     ALOGV("setOutputFormat(%d)", of);
+    if (of == OUTPUT_FORMAT_RTP_AVP && !checkPermission("android.permission.INTERNET")) {
+        return PERMISSION_DENIED;
+    }
     Mutex::Autolock lock(mLock);
     if (mRecorder == NULL) {
         ALOGE("recorder is not initialized");
