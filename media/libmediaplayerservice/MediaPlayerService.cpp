@@ -1117,6 +1117,10 @@ status_t MediaPlayerService::Client::setDataSource(
 
 status_t MediaPlayerService::Client::setDataSource(
         const String8& rtpParams) {
+    if (!checkPermission("android.permission.INTERNET")) {
+        return PERMISSION_DENIED;
+    }
+
     player_type playerType = NU_PLAYER;
     sp<MediaPlayerBase> p = setDataSource_pre(playerType);
     if (p == NULL) {
