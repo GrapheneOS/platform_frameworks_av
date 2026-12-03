@@ -1120,6 +1120,12 @@ status_t MediaPlayerService::Client::setDataSource(
     if (!checkPermission("android.permission.INTERNET")) {
         return PERMISSION_DENIED;
     }
+    // The network is selected by mediaserver, which is allowed to select any network and to
+    // bypass VPN, including when VPN lockdown is enabled
+    if (rtpParams.contains("rtp-param-set-socket-network")
+            && !checkPermission("android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS")) {
+        return PERMISSION_DENIED;
+    }
 
     player_type playerType = NU_PLAYER;
     sp<MediaPlayerBase> p = setDataSource_pre(playerType);

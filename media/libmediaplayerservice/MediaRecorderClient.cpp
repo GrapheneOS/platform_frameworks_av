@@ -252,6 +252,12 @@ status_t MediaRecorderClient::setVideoFrameRate(int frames_per_second)
 
 status_t MediaRecorderClient::setParameters(const String8& params) {
     ALOGV("setParameters(%s)", params.c_str());
+    // The network is selected by mediaserver, which is allowed to select any network and to
+    // bypass VPN, including when VPN lockdown is enabled
+    if (params.contains("rtp-param-set-socket-network")
+            && !checkPermission("android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS")) {
+        return PERMISSION_DENIED;
+    }
     Mutex::Autolock lock(mLock);
     if (mRecorder == NULL) {
         ALOGE("recorder is not initialized");
