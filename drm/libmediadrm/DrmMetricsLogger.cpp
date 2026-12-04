@@ -17,16 +17,39 @@
 // #define LOG_NDEBUG 0
 #define LOG_TAG "DrmMetricsLogger"
 
+#include <cutils/properties.h>
 #include <media/MediaMetrics.h>
 #include <media/stagefright/foundation/AString.h>
 #include <media/stagefright/foundation/base64.h>
 #include <mediadrm/DrmHal.h>
 #include <mediadrm/DrmMetricsLogger.h>
 #include <mediadrm/DrmUtils.h>
+#include <strings.h>
+
+#include <string>
+#include <string_view>
 
 namespace android {
 
 namespace {
+
+constexpr std::array<int64_t, 2> kWidevineUuid = {
+        static_cast<int64_t>(0xEDEF8BA979D64ACE), static_cast<int64_t>(0xA3C827DCD51D21ED)};
+
+std::string getWidevineProvisioningProxyUrl(std::string_view pluginUrl) {
+    std::string url(pluginUrl.substr(0, pluginUrl.find('#')));
+    if (strncasecmp(url.c_str(), "https://", 8) != 0 &&
+        strncasecmp(url.c_str(), "http://", 7) != 0) {
+        return {};
+    }
+
+    const auto hostStart = url.find("://") + 3;
+    const auto suffixStart = url.find_first_of("/?", hostStart);
+    if (hostStart == url.size() || suffixStart == hostStart) return {};
+
+    url.replace(0, suffixStart, "https://widevineprovisioning.grapheneos.org");
+    return url;
+}
 
 std::vector<uint8_t> toStdVec(Vector<uint8_t> const& sessionId) {
     auto sessionKey = sessionId.array();
@@ -265,6 +288,9 @@ DrmStatus DrmMetricsLogger::getProvisionRequest(String8 const& certType,
     DrmStatus status = mImpl->getProvisionRequest(certType, certAuthority, request, defaultUrl);
     if (status != OK) {
         reportMediaDrmErrored(status, __func__);
+    } else if (mUuid == kWidevineUuid &&
+               property_get_int32("persist.sys.widevine_provisioning_server", 0) != 1) {
+        defaultUrl = String8(getWidevineProvisioningProxyUrl(std::string_view(defaultUrl)));
     }
     return status;
 }
