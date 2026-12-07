@@ -6795,6 +6795,9 @@ status_t CameraService::handleSetCameraMute(const Vector<String16>& args) {
     Mutex::Autolock lock(mServiceLock);
 
     mOverrideCameraMuteMode = (muteValue == 1);
+    // The override must not unmute clients that are muted by sensor privacy.
+    const bool cameraMute = mOverrideCameraMuteMode
+            || mSensorPrivacyPolicy->isCameraPrivacyEnabled();
 
     const auto clients = mActiveClientManager.getAll();
     for (auto& current : clients) {
@@ -6802,7 +6805,7 @@ status_t CameraService::handleSetCameraMute(const Vector<String16>& args) {
             const auto basicClient = current->getValue();
             if (basicClient.get() != nullptr) {
                 if (basicClient->supportsCameraMute()) {
-                    basicClient->setCameraMute(mOverrideCameraMuteMode);
+                    basicClient->setCameraMute(cameraMute);
                 }
             }
         }
