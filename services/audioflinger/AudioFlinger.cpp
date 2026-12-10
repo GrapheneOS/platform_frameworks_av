@@ -5496,6 +5496,15 @@ status_t AudioFlinger::onTransactWrapper(TransactionCode code,
             break;
     }
 
+    // The shell must not be able to unmute the microphone at the HAL level, which would bypass
+    // the microphone sensor privacy toggle for phone calls.
+    if (code == TransactionCode::SET_MIC_MUTE
+            && multiuser_get_app_id(IPCThreadState::self()->getCallingUid()) == AID_SHELL) {
+        ALOGW("%s: SET_MIC_MUTE received from shell PID %d, ignoring", __func__,
+              IPCThreadState::self()->getCallingPid());
+        return INVALID_OPERATION;
+    }
+
     // make sure the following transactions come from system components
     switch (code) {
         case TransactionCode::SET_MASTER_VOLUME:
